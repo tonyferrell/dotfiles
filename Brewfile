@@ -20,6 +20,7 @@ brew "jq"            # JSON (used by the ~/.claude/settings.json modify script)
 
 # Editor
 brew "neovim"
+brew "tree-sitter-cli" # nvim-treesitter compiles parsers with it
 brew "node"          # required by Mason to install pyright (+ general JS/TS dev)
 
 # Code review / git (the CLI-review stack)

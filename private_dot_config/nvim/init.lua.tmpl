@@ -108,17 +108,35 @@ require("lazy").setup({
     end,
   },
 
-  -- Treesitter (syntax)
+  -- Treesitter (syntax). `main` is the rewrite that supports nvim >= 0.12; the
+  -- archived `master` branch stops at 0.11. It compiles parsers with the
+  -- `tree-sitter` CLI (installed by the package hook) and cannot be lazy-loaded.
   {
     "nvim-treesitter/nvim-treesitter",
-    branch = "master", -- stable classic API; `main` is the incompatible rewrite
+    branch = "main",
+    lazy = false,
     build = ":TSUpdate",
     config = function()
-      require("nvim-treesitter.configs").setup({
-        ensure_installed = { "lua", "python", "bash", "json", "yaml", "markdown", "markdown_inline", "go", "typescript" },
-        auto_install = true,
-        highlight = { enable = true },
-        indent = { enable = true },
+      local ts = require("nvim-treesitter")
+      ts.install({ "lua", "python", "bash", "json", "yaml", "markdown", "markdown_inline", "go", "typescript" })
+
+      -- `main` only ships parsers and queries: highlighting and indent are
+      -- enabled per buffer, and a missing parser is installed on first use.
+      vim.api.nvim_create_autocmd("FileType", {
+        callback = function(ev)
+          local lang = vim.treesitter.language.get_lang(ev.match)
+          if not lang then return end
+          local function start()
+            if vim.api.nvim_buf_is_valid(ev.buf) and pcall(vim.treesitter.start, ev.buf, lang) then
+              vim.bo[ev.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+            end
+          end
+          if vim.treesitter.language.add(lang) then
+            start()
+          elseif vim.list_contains(ts.get_available(), lang) then
+            ts.install(lang):await(vim.schedule_wrap(start))
+          end
+        end,
       })
     end,
   },

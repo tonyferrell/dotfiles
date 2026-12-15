@@ -18,7 +18,7 @@ if [ -f "$HOME/.Brewfile.local" ]; then
 fi
 
 {{ else if eq .chezmoi.os "linux" -}}
-# linux package set hash: 2026-07-19-a
+# linux package set hash: 2026-12-15-a
 # Everything installs into ~/.local (no sudo). Downloads go to a file then extract —
 # no piping remote scripts to a shell.
 echo ">> installing dev tools (Linux, no sudo — user space)"
@@ -60,11 +60,18 @@ fi
 npm config set prefix "$HOME/.local" 2>/dev/null || true
 npm i -g @bitwarden/cli hunkdiff 2>/dev/null || true
 
-# Neovim static tarball — kickstart needs >= 0.9. Install/upgrade if missing/old.
-if ! nvim --version 2>/dev/null | head -1 | grep -qE 'v(0\.(9|[1-9][0-9])|[1-9])'; then
+# Neovim static tarball — nvim-treesitter (main) needs >= 0.12. Install/upgrade if missing/old.
+if ! nvim --version 2>/dev/null | head -1 | grep -qE 'v(0\.(1[2-9]|[2-9][0-9])|[1-9])'; then
   curl -fsSL -o "$HOME/.local/opt/nvim.tar.gz" https://github.com/neovim/neovim/releases/latest/download/nvim-linux-x86_64.tar.gz
   tar -xzf "$HOME/.local/opt/nvim.tar.gz" -C "$HOME/.local/opt" && rm -f "$HOME/.local/opt/nvim.tar.gz"
   ln -sf "$HOME/.local/opt/nvim-linux-x86_64/bin/nvim" "$HOME/.local/bin/nvim"
+fi
+
+# tree-sitter CLI (prebuilt binary) — nvim-treesitter compiles parsers with it (also needs cc).
+if ! command -v tree-sitter >/dev/null 2>&1; then
+  curl -fsSL -o "$HOME/.local/opt/tree-sitter.gz" https://github.com/tree-sitter/tree-sitter/releases/latest/download/tree-sitter-linux-x64.gz
+  gunzip -c "$HOME/.local/opt/tree-sitter.gz" > "$HOME/.local/bin/tree-sitter" && rm -f "$HOME/.local/opt/tree-sitter.gz"
+  chmod +x "$HOME/.local/bin/tree-sitter"
 fi
 
 # tmux (static AppImage, extracted) — >= 3.3 for allow-passthrough. Install if missing/old.
